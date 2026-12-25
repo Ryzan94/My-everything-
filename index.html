@@ -179,16 +179,26 @@ resize(); build();
   document.fonts.load('40px "Dancing Script"').finally(() => requestAnimationFrame(frame));
 </script>
 
-<audio id="bgMusic" src="lagu.mp3" loop preload="auto"></audio>
+<audio id="bgMusic" src="./lagu.mp3" loop preload="auto" playsinline></audio>
 <script>
   const music = document.getElementById("bgMusic");
-  music.play().catch(() => {});
+
   const startMusic = () => {
-    music.play().catch(() => {});
-    document.removeEventListener("pointerdown", startMusic);
-    document.removeEventListener("click", startMusic);
+    if (!music.paused) return;
+
+    music.play().then(() => {
+      // Only remove listeners once playback actually succeeds
+      document.removeEventListener("click", startMusic);
+      document.removeEventListener("touchend", startMusic);
+      document.removeEventListener("pointerdown", startMusic);
+    }).catch((err) => {
+      console.log("Audio play waiting for interaction or failed:", err);
+    });
   };
-  document.addEventListener("pointerdown", startMusic);
+
+  // Listen for multiple tap events (touchend/click are most reliable on iOS)
+  document.addEventListener("pointerdown", startMusic, { passive: true });
+  document.addEventListener("touchend", startMusic, { passive: true });
   document.addEventListener("click", startMusic);
 </script>
 </body>
